@@ -134,7 +134,9 @@ def coupon_for_order(sid: str, reward_id: int, item_total: float, bill: float) -
     A coupon comes off the food. A free order covers the whole bill, taxes and delivery included, up to its value.
     """
     r = db.one("SELECT * FROM rewards WHERE id = ? AND student_id = ?", (reward_id, sid))
-    if not r or r["channel"] not in ("food", "food_free"):
+    if not r:
+        raise Invalid("That coupon isn't in your rewards.")
+    if r["channel"] not in ("food", "food_free"):
         raise Invalid("That coupon doesn't work on food orders.")
     if r["used_at"]:
         raise Invalid("You've already used that coupon.")

@@ -22,12 +22,14 @@ CLIENT_INFO = {"name": "swiggy-campus-league", "version": "0.1.0"}
 
 
 class McpError(RuntimeError):
-    """auth: the user must sign in again. transient: rate-limited or unreachable, so serve saved data and retry later."""
+    """auth: the user must sign in again. transient: rate-limited or unreachable, so serve saved data and retry later.
+    rejected: the server ran the tool and refused its input (an unknown dish, say), so the request is at fault, not Swiggy."""
 
-    def __init__(self, message: str, *, auth: bool = False, transient: bool = False):
+    def __init__(self, message: str, *, auth: bool = False, transient: bool = False, rejected: bool = False):
         super().__init__(message)
         self.auth = auth
         self.transient = transient
+        self.rejected = rejected
 
 
 def _parse_body(resp: httpx.Response) -> dict:
@@ -142,7 +144,7 @@ class McpClient:
                         raise
             if result.get("isError"):
                 text = " ".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")
-                raise McpError(text or f"{tool} failed")
+                raise McpError(text or f"{tool} failed", rejected=True)
             data = result.get("structuredContent")
             if data is None:  # fall back to the text block
                 text = "".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")

@@ -78,6 +78,20 @@ def test_coupon_comes_off_the_bill_once(food):
     instamart = next(r for r in league.rewards("riya") if r["channel"] == "instamart")
     with pytest.raises(students.Invalid, match="food orders"):
         orders.place("riya", "r108", RAJMA, coupon_id=instamart["id"])
+    rohans = next(r for r in league.rewards("rohan") if r["channel"] == "food" and not r["used"])
+    with pytest.raises(students.Invalid, match="isn't in your rewards"):
+        orders.place("riya", "r108", RAJMA, coupon_id=rohans["id"])
+
+
+def test_an_unknown_dish_is_a_bad_request_not_a_swiggy_outage(food):
+    from app.main import _mcp
+    from app.mcp.client import McpError
+
+    with pytest.raises(McpError, match="not on this restaurant's menu") as refused:
+        orders.place("riya", "r108", [{"menu_item_id": "r101-1", "quantity": 1}])
+    assert refused.value.rejected and _mcp(None, refused.value).status_code == 400
+    assert _mcp(None, McpError("Swiggy MCP returned HTTP 503", transient=True)).status_code == 502
+    assert _mcp(None, McpError("Sign in again.", auth=True)).status_code == 401
 
 
 def test_a_free_order_covers_taxes_and_delivery_up_to_120(food):

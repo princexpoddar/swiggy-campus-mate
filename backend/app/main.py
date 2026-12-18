@@ -73,7 +73,9 @@ def _not_found(_: Request, e: NotFound):
 
 @app.exception_handler(McpError)
 def _mcp(_: Request, e: McpError):
-    return JSONResponse({"detail": str(e), "mcp_auth": e.auth}, status_code=401 if e.auth else 502)
+    # 400 when Swiggy refused what was asked (an unknown dish), so the app doesn't blame Swiggy for a bad request.
+    status = 401 if e.auth else 400 if e.rejected else 502
+    return JSONResponse({"detail": str(e), "mcp_auth": e.auth}, status_code=status)
 
 
 def student_id(x_student_id: str = Header(default="")) -> str:
